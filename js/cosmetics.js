@@ -1,4 +1,6 @@
 let cosmetics = [];
+let sortField = "none";
+let sortDirection = "asc";
 
 export function initializeCosmetics() {
 
@@ -23,6 +25,8 @@ export function initializeCosmetics() {
     const categoryFilter = document.getElementById("categoryFilter");
     const costMinInput = document.getElementById("costMin");
     const costMaxInput = document.getElementById("costMax");
+    const sortFieldSelect = document.getElementById("sortField");
+    const sortDirectionBtn = document.getElementById("sortDirectionBtn");
 
     // Any change to search/category/cost re-applies all filters together
     if (searchInput) {
@@ -39,6 +43,22 @@ export function initializeCosmetics() {
 
     if (costMaxInput) {
         costMaxInput.addEventListener("input", applyFilters);
+    }
+
+    if (sortFieldSelect) {
+        sortFieldSelect.addEventListener("change", function () {
+            sortField = sortFieldSelect.value;
+            updateSortButtonLabel();
+            applyFilters();
+        });
+    }
+
+    if (sortDirectionBtn) {
+        sortDirectionBtn.addEventListener("click", function () {
+            sortDirection = sortDirection === "asc" ? "desc" : "asc";
+            updateSortButtonLabel();
+            applyFilters();
+        });
     }
 
     fetch("js/dataset.json")
@@ -58,7 +78,7 @@ export function initializeCosmetics() {
             cosmetics = data;
 
             populateCategoryFilter(cosmetics);
-            displayCosmetics(cosmetics);
+            renderCosmetics(cosmetics);
         })
         .catch(error => {
             console.error("ERROR:", error);
@@ -117,7 +137,7 @@ function applyFilters() {
         return matchesSearch && matchesCategory && matchesMin && matchesMax;
     });
 
-    displayCosmetics(filtered);
+    renderCosmetics(filtered);
 }
 
 
@@ -151,4 +171,73 @@ function displayCosmetics(list) {
     if (noResults) {
         noResults.hidden = list.length !== 0;
     }
+}
+
+function sortCosmetics(list) {
+    if (sortField === "none") {
+        return list;
+    }
+
+    const sorted = [...list].sort((a, b) => {
+        const valueA = a[sortField];
+        const valueB = b[sortField];
+
+        const comparison =
+            typeof valueA === "string"
+                ? valueA.localeCompare(valueB)
+                : valueA - valueB;
+        return sortDirection === "asc" ? comparison : -comparison;
+    });
+
+    return sorted;
+}
+
+function getSummary(list) {
+    const totals = list.reduce((accumulator, cosmetic) => {
+        accumulator.count += 1;
+        accumulator.totalCost += cosmetic.cost;
+        return accumulator;
+    }, {count: 0, totalCost: 0});
+
+    const avgCost = totals.count === 0
+        ? 0
+        : (totals.totalCost / totals.count).toFixed(2);
+
+    return {count: totals.count, avgCost};
+}
+
+function updateSummary(list) {
+    const summaryE1 = document.getElementById("cosmeticsSummary");
+
+    if (!summaryE1) {
+        return;
+    }
+
+    const {count, avgCost} = getSummary(list);
+
+    summaryE1.textContent = count === 0
+        ? ""
+        : `Showing ${count} item(s) — average cost: $${avgCost}`;
+}
+
+function updateSortButtonLabel() {
+    const sortDirectionBtn = document.getElementById("sortDirectionBtn");
+
+    if (!sortDirectionBtn) {
+        return;
+    }
+
+    const labels = {
+        name: {asc: "A → Z", desc: "Z → A"},
+        cost: {asc: "↑ Low to High", desc: "↓ High to Low"},
+        none: {asc: "↑ Ascending", desc: "↓ Descending"}
+    };
+
+    sortDirectionBtn.textContent = labels[sortField][sortDirection];
+}
+
+function renderCosmetics(list) {
+    const sorted = sortCosmetics(list);
+    displayCosmetics(sorted);
+    updateSummary(sorted);
 }
