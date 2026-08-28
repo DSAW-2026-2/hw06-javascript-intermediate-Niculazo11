@@ -1,3 +1,6 @@
+# Nicolas Moreno Parra
+URL: https://dsaw-2026-2.github.io/hw06-javascript-intermediate-Niculazo11/
+
 # HW06 — JavaScript Intermediate
 
 **Week 6 · DSAW · Universidad de La Sabana**
